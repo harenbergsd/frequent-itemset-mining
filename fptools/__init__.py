@@ -117,6 +117,12 @@ def fpmax(tree, minsup, mfit):
     lists of strings
         *Maximal* Set of items that has occurred in minsup itemsets.
     """
+    # Check if the tree will produce a subset already produced
+    maxset = tree.cond_items + sorted(tree.nodes.keys(), key=mfit.rank.get)
+    if mfit.contains(maxset):
+        return 
+    
+    # Yield all MFIs from the given tree
     items = sorted(tree.nodes.keys(), key=mfit.rank.get)
     if tree.is_path:
         mfi = tree.cond_items + items
@@ -128,10 +134,9 @@ def fpmax(tree, minsup, mfit):
         for item in items:
             support = sum(n.count for n in tree.nodes[item])
             if support >= minsup:
-                cond_tree = tree.conditional_tree(item, minsup, mfit)
-                if cond_tree:
-                    for mfi in fpmax(cond_tree, minsup, mfit):
-                        yield mfi
+                cond_tree = tree.conditional_tree(item, minsup)
+                for mfi in fpmax(cond_tree, minsup, mfit):
+                    yield mfi
 
 
 
@@ -143,7 +148,7 @@ class FPTree(object):
         self.cond_items = []
     
     
-    def conditional_tree(self, cond_item, minsup, mfit=None):
+    def conditional_tree(self, cond_item, minsup):
         """ 
         Creates and returns the subtree of self conditioned on cond_item.
         
@@ -168,11 +173,6 @@ class FPTree(object):
         
         items = set([item for item in count if count[item] >= minsup])
         branches = [[item for item in b if item in items] for b in branches]
-
-        if mfit != None:
-            maxset = self.cond_items + [cond_item] + sorted(items, key=mfit.rank.get)
-            if mfit.contains(maxset):
-                return
         
         cond_tree = FPTree()
         for i,branch in enumerate(branches):
@@ -217,7 +217,12 @@ class FPTree(object):
 
     @property
     def is_path(self):
-        return all(len(self.nodes[i])==1 for i in self.nodes.keys())
+        if len(self.root.children) > 1:
+            return False
+        for i in self.nodes:
+            if len(self.nodes[i])>1 or len(self.nodes[i][0].children)>1:
+                return False
+        return True
 
 
 
