@@ -117,20 +117,19 @@ def fpmax(tree, minsup, mfit):
     lists of strings
         *Maximal* Set of items that has occurred in minsup itemsets.
     """
-    # Check if the tree will produce a subset already produced
-    maxset = tree.cond_items + sorted(tree.nodes.keys(), key=mfit.rank.get)
-    if mfit.contains(maxset):
-        return 
-    
-    # Yield all MFIs from the given tree
     items = sorted(tree.nodes.keys(), key=mfit.rank.get)
+    mfi = tree.cond_items + items
     if tree.is_path:
-        mfi = tree.cond_items + items
-        mfi.reverse()
-        mfit.cache = mfi
-        mfit.insert_itemset(mfi)
-        yield mfi
+        if not mfit.contains(mfi):
+            mfi.reverse()
+            mfit.cache = mfi
+            mfit.insert_itemset(mfi)
+            yield mfi
     else:
+        # Check if the tree will produce a subset already produced
+        if mfit.contains(mfi):
+            return 
+    
         for item in items:
             support = sum(n.count for n in tree.nodes[item])
             if support >= minsup:
