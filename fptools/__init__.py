@@ -171,7 +171,7 @@ class FPTree(object):
                 count[item] += node.count
         
         items = set([item for item in count if count[item] >= minsup])
-        branches = [[item for item in b if item in items] for b in branches]
+        branches = [sorted([item for item in b if item in items], key=count.get, reverse=True) for b in branches]
         
         cond_tree = FPTree()
         for i,branch in enumerate(branches):
