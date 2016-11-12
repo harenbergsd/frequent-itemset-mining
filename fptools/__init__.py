@@ -32,7 +32,7 @@ def build_tree(itemsets, minsup):
     rank = {item:i for i,item in enumerate(items)}
     itemsets = [[item for item in itemset if item in rank] for itemset in itemsets]
     
-    tree = FPTree()
+    tree = FPTree(rank)
     for itemset in itemsets:
         itemset.sort(key=rank.get, reverse=True)
         tree.insert_itemset(itemset)
@@ -117,8 +117,8 @@ def fpmax(tree, minsup, mfit):
     lists of strings
         *Maximal* Set of items that has occurred in minsup itemsets.
     """
-    items = sorted(tree.nodes.keys(), key=mfit.rank.get)
-    mfi = tree.cond_items + items
+    items = tree.nodes.keys()
+    mfi = sorted(tree.cond_items+items, key=mfit.rank.get)
     if tree.is_path:
         if not mfit.contains(mfi):
             mfi.reverse()
@@ -129,7 +129,7 @@ def fpmax(tree, minsup, mfit):
         # Check if the tree will produce a subset already produced
         if mfit.contains(mfi):
             return 
-    
+        items.sort(key=tree.rank.get)
         for item in items:
             support = sum(n.count for n in tree.nodes[item])
             if support >= minsup:
@@ -141,10 +141,11 @@ def fpmax(tree, minsup, mfit):
 
 
 class FPTree(object):
-    def __init__(self):
+    def __init__(self, rank=None):
         self.root = FPNode(None)
         self.nodes = collections.defaultdict(list)
         self.cond_items = []
+        self.rank = rank
     
     
     def conditional_tree(self, cond_item, minsup):
@@ -170,10 +171,12 @@ class FPTree(object):
             for item in branch:
                 count[item] += node.count
         
-        items = set([item for item in count if count[item] >= minsup])
+        items = [item for item in count if count[item] >= minsup]
         branches = [sorted([item for item in b if item in items], key=count.get, reverse=True) for b in branches]
         
-        cond_tree = FPTree()
+        items.sort(key=count.get)
+        rank = {item:i for i,item in enumerate(items)}
+        cond_tree = FPTree(rank)
         for i,branch in enumerate(branches):
             cond_tree.insert_itemset(branch, self.nodes[cond_item][i].count)
         cond_tree.cond_items = self.cond_items + [cond_item]
