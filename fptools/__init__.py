@@ -36,7 +36,7 @@ def build_tree(itemsets, minsup):
     for itemset in itemsets:
         itemset.sort(key=rank.get, reverse=True)
         tree.insert_itemset(itemset)
-    
+ 
     return tree, rank
 
 
@@ -93,12 +93,10 @@ def fpgrowth(tree, minsup):
                 yield tree.cond_items + list(itemset)
     else:
         for item in items:
-            support = sum(n.count for n in tree.nodes[item])
-            if support >= minsup:
-                yield tree.cond_items + [item]
-                cond_tree = tree.conditional_tree(item, minsup)
-                for itemset in fpgrowth(cond_tree, minsup):
-                    yield itemset
+            yield tree.cond_items + [item]
+            cond_tree = tree.conditional_tree(item, minsup)
+            for itemset in fpgrowth(cond_tree, minsup):
+                yield itemset
 
 
 def fpmax(tree, minsup, mfit):
@@ -131,11 +129,9 @@ def fpmax(tree, minsup, mfit):
             return 
         items.sort(key=tree.rank.get)
         for item in items:
-            support = sum(n.count for n in tree.nodes[item])
-            if support >= minsup:
-                cond_tree = tree.conditional_tree(item, minsup)
-                for mfi in fpmax(cond_tree, minsup, mfit):
-                    yield mfi
+            cond_tree = tree.conditional_tree(item, minsup)
+            for mfi in fpmax(cond_tree, minsup, mfit):
+                yield mfi
 
 
 
