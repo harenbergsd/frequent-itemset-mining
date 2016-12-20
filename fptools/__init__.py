@@ -98,7 +98,7 @@ def fpgrowth(tree, minsup):
             for itemset in fpgrowth(cond_tree, minsup):
                 yield itemset
 
-
+mfits = []
 def fpmax(tree, minsup, mfit):
     """
     Performs the fpmax algorithm on the given tree to yield all *maximal* frequent itemsets. 
@@ -122,6 +122,7 @@ def fpmax(tree, minsup, mfit):
             mfi.reverse()
             mfit.cache = mfi
             mfit.insert_itemset(mfi)
+            mfits.append(set(mfi))
             yield mfi
     else:
         # Check if the tree will produce a subset already produced
@@ -159,6 +160,7 @@ class FPTree(object):
         -------
         cond_tree : FPtree
         """
+        # Get all the paths from root node to a node for item
         branches = []
         count = collections.defaultdict(int)
         for node in self.nodes[cond_item]:
@@ -167,13 +169,15 @@ class FPTree(object):
             for item in branch:
                 count[item] += node.count
         
-        items = [item for item in count if count[item] >= minsup]
-        branches = [sorted([item for item in b if item in items], key=count.get, reverse=True) for b in branches]
-        
+        # Determine new ordering based on counts (this helps hit paths sooner, good for deep trees)
+        items = [item for item in count if count[item]>=minsup]
         items.sort(key=count.get)
         rank = {item:i for i,item in enumerate(items)}
+        
+        # Create the new FPTree
         cond_tree = FPTree(rank)
         for i,branch in enumerate(branches):
+            branch = sorted([item for item in branch if item in items], key=rank.get, reverse=True)
             cond_tree.insert_itemset(branch, self.nodes[cond_item][i].count)
         cond_tree.cond_items = self.cond_items + [cond_item]
         
