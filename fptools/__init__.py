@@ -32,7 +32,7 @@ def build_tree(itemsets, minsup):
     rank = {item:i for i,item in enumerate(items)}
     itemsets = [[item for item in itemset if item in rank] for itemset in itemsets]
     
-    tree = FPTree()
+    tree = FPTree(rank)
     for itemset in itemsets:
         itemset.sort(key=rank.get, reverse=True)
         tree.insert_itemset(itemset)
@@ -66,8 +66,7 @@ def frequent_itemsets(itemsets, minsup):
 def maximal_frequent_itemsets(itemsets, minsup):
     """ Initiates the fpmax algorithm """
     tree, rank = build_tree(itemsets, minsup)
-    mfit = MFITree()
-    mfit.rank = rank
+    mfit = MFITree(rank)
     for itemset in fpmax(tree, minsup, mfit):
         yield itemset
 
@@ -115,8 +114,8 @@ def fpmax(tree, minsup, mfit):
     lists of strings
         *Maximal* Set of items that has occurred in minsup itemsets.
     """
-    items = sorted(tree.nodes.keys(), key=mfit.rank.get)
-    mfi = tree.cond_items+items
+    items = tree.nodes.keys()
+    mfi = sorted(tree.cond_items+items, key=mfit.rank.get)
     if tree.is_path:
         if not mfit.contains(mfi):
             mfi.reverse()
@@ -127,6 +126,7 @@ def fpmax(tree, minsup, mfit):
         # Check if the tree will produce a subset already produced
         if mfit.contains(mfi):
             return 
+        items.sort(key=tree.rank.get)
         # Loop over each item in tree creating another conditional tree
         for item in items:
             cond_tree = tree.conditional_tree(item, minsup)
@@ -135,12 +135,12 @@ def fpmax(tree, minsup, mfit):
 
 
 
-
 class FPTree(object):
-    def __init__(self):
+    def __init__(self, rank=None):
         self.root = FPNode(None)
         self.nodes = collections.defaultdict(list)
         self.cond_items = []
+        self.rank = rank
     
     
     def conditional_tree(self, cond_item, minsup):
@@ -158,6 +158,7 @@ class FPTree(object):
         -------
         cond_tree : FPtree
         """
+        # Find all path from root node to nodes for item
         branches = []
         count = collections.defaultdict(int)
         for node in self.nodes[cond_item]:
@@ -165,10 +166,16 @@ class FPTree(object):
             branches.append(branch)
             for item in branch:
                 count[item] += node.count
+
+        # Define new ordering, otherwise deep trees may have combinatorially explosion
+        items = [item for item in count if count[item]>=minsup]
+        items.sort(key=count.get)
+        rank = {item:i for i,item in enumerate(items)}
         
-        cond_tree = FPTree()
+        # Create conditional tree
+        cond_tree = FPTree(rank)
         for i,branch in enumerate(branches):
-            branch = [item for item in branch if count[item]>=minsup]
+            branch = sorted([item for item in branch if item in rank], key=rank.get, reverse=True)
             cond_tree.insert_itemset(branch, self.nodes[cond_item][i].count)
         cond_tree.cond_items = self.cond_items + [cond_item]
         
@@ -249,11 +256,11 @@ class FPNode(object):
 
 
 class MFITree(object):
-    def __init__(self):
+    def __init__(self, rank):
         self.root = self.Node(None)
         self.nodes = collections.defaultdict(list)
         self.cache = None
-        self.rank = {}
+        self.rank = rank
     
     
     def insert_itemset(self, itemset, count=1):
