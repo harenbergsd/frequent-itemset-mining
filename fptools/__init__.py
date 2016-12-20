@@ -98,7 +98,6 @@ def fpgrowth(tree, minsup):
             for itemset in fpgrowth(cond_tree, minsup):
                 yield itemset
 
-mfits = []
 def fpmax(tree, minsup, mfit):
     """
     Performs the fpmax algorithm on the given tree to yield all *maximal* frequent itemsets. 
@@ -122,7 +121,6 @@ def fpmax(tree, minsup, mfit):
             mfi.reverse()
             mfit.cache = mfi
             mfit.insert_itemset(mfi)
-            mfits.append(set(mfi))
             yield mfi
     else:
         # Check if the tree will produce a subset already produced
