@@ -32,7 +32,7 @@ def build_tree(itemsets, minsup):
     rank = {item:i for i,item in enumerate(items)}
     itemsets = [[item for item in itemset if item in rank] for itemset in itemsets]
     
-    tree = FPTree(rank)
+    tree = FPTree()
     for itemset in itemsets:
         itemset.sort(key=rank.get, reverse=True)
         tree.insert_itemset(itemset)
@@ -115,8 +115,8 @@ def fpmax(tree, minsup, mfit):
     lists of strings
         *Maximal* Set of items that has occurred in minsup itemsets.
     """
-    items = tree.nodes.keys()
-    mfi = sorted(tree.cond_items+items, key=mfit.rank.get)
+    items = sorted(tree.nodes.keys(), key=mfit.rank.get)
+    mfi = tree.cond_items+items
     if tree.is_path:
         if not mfit.contains(mfi):
             mfi.reverse()
@@ -127,7 +127,7 @@ def fpmax(tree, minsup, mfit):
         # Check if the tree will produce a subset already produced
         if mfit.contains(mfi):
             return 
-        items.sort(key=tree.rank.get)
+        # Loop over each item in tree creating another conditional tree
         for item in items:
             cond_tree = tree.conditional_tree(item, minsup)
             for mfi in fpmax(cond_tree, minsup, mfit):
@@ -137,11 +137,10 @@ def fpmax(tree, minsup, mfit):
 
 
 class FPTree(object):
-    def __init__(self, rank=None):
+    def __init__(self):
         self.root = FPNode(None)
         self.nodes = collections.defaultdict(list)
         self.cond_items = []
-        self.rank = rank
     
     
     def conditional_tree(self, cond_item, minsup):
@@ -167,13 +166,9 @@ class FPTree(object):
             for item in branch:
                 count[item] += node.count
         
-        items = [item for item in count if count[item] >= minsup]
-        branches = [sorted([item for item in b if item in items], key=count.get, reverse=True) for b in branches]
-        
-        items.sort(key=count.get)
-        rank = {item:i for i,item in enumerate(items)}
-        cond_tree = FPTree(rank)
+        cond_tree = FPTree()
         for i,branch in enumerate(branches):
+            branch = [item for item in branch if count[item]>=minsup]
             cond_tree.insert_itemset(branch, self.nodes[cond_item][i].count)
         cond_tree.cond_items = self.cond_items + [cond_item]
         
