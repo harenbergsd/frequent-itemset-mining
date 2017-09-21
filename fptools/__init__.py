@@ -114,7 +114,7 @@ def fpmax(tree, minsup, mfit):
     lists of strings
         *Maximal* Set of items that has occurred in minsup itemsets.
     """
-    items = tree.nodes.keys()
+    items = list(tree.nodes.keys())
     largest_set = sorted(tree.cond_items+items, key=mfit.rank.get)
     if tree.is_path:
         if not mfit.contains(largest_set):
