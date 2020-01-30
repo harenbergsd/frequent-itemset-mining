@@ -1,3 +1,5 @@
+**This code was incorporated into the [mlxtend](http://rasbt.github.io/mlxtend/) python library**. Any updates should be made within that library. This repo will not be maintained.
+
 Frequent Itemset Mining
 =======================
 A pure python implementation of the FP-growth [1] and FPmax [2] algorithm.
@@ -50,4 +52,4 @@ References
 ----------
 [1] Han, Jiawei, Jian Pei, and Yiwen Yin. "Mining frequent patterns without candidate generation." ACM SIGMOD Record. Vol. 29. No. 2. ACM, 2000.
 
-[2] Grahne, Gösta, and Jianfei Zhu. "High performance mining of maximal frequent itemsets." 6th International Workshop on High Performance Data Mining. 2003.
+[2] Grahne, Gosta, and Jianfei Zhu. "High performance mining of maximal frequent itemsets." 6th International Workshop on High Performance Data Mining. 2003.
